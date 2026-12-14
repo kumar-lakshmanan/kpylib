@@ -105,6 +105,7 @@ __updated__ = "2026-03-19"
 __author__ = "kayma"
 
 import os, sys
+import time
 from datetime import datetime, timezone, timedelta
 from io import StringIO
 from time import strftime
@@ -235,6 +236,14 @@ class KTools(object):
             self.appName = None
             self.noLogPrintOnly = 1
             self.share = {}
+
+            if not customPyLookUp:
+                try:
+                    import lookups          #Default expected lookup file
+                    customPyLookUp = lookups
+                    print("Found custom pylookups.")
+                except:
+                    print("No custom pylookups, You can create custom lookups file named - lookups.py in python paths.")
 
             self.lookUp = self.setUpLookUp(customPyLookUp)      #USAGE: self.lookUp.<prop>
             self.cfg = self.setUpConfig(customJsonConfigFile)   #USAGE: self.getSafeConfig(<list>,defaultValue)
@@ -631,7 +640,10 @@ class KTools(object):
 
     #------------------------------------------------------------------------
 
-    def printLine(self, printchar="=", length=80):
+    def printLine(self, printchar="-", length=80):
+        self.info(printchar * length,3)
+
+    def printDoubleLine(self, printchar="-", length=80):
         self.info(printchar * length,3)
 
     def printKeyValue(self, key, value, fill_char=".", width=70, gap=2):
@@ -850,6 +862,12 @@ class KTools(object):
             if p < 32: p += 95
             plaintext += chr(p)
         return plaintext
+
+    def waitFor(self, second):
+        time.sleep(second)
+
+    def waitForRandomSecond(self, with_in_second=3):
+        self.waitFor(self.getRandom(with_in_second, 1))
 
     def getRandom(self, stop, start=0):
         return self.rand.randrange(start, stop)
@@ -1089,7 +1107,7 @@ class KTools(object):
         filePath, fileName, fileExt = self.pathParts(fileNameWithPath)
         self.makePathForFile(fileNameWithPath)
         timestampToupend = self.getDateTimeStamp(format)
-        newFileName = f"{fileName}_{timestampToupend}{fileExt}"
+        newFileName = f"{fileName}_{timestampToupend}.{fileExt}"
         newFileWithPath = self.pathJoin(filePath, newFileName)
         return newFileWithPath
 
@@ -1625,6 +1643,19 @@ class KTools(object):
         # Normalise whitespace and strip surrounding quotes
         text = str(text)
         s = text.strip().replace('"', '').replace("'", '')
+
+        #2026-10-29T20:08:15.263
+        try:
+            if not s.endswith('Z') and 'T' in s and '.' in s:
+                s = s.replace('T',' ')
+                s = s.split('.')
+                s = s[0]
+                return datetime.datetime.strptime(s, "%Y-%m-%d %H:%M:%S")
+            if not s.endswith('Z') and 'T' in s and not '.' in s:
+                return datetime.datetime.strptime(s, "%Y-%m-%dT%H:%M:%S")
+        except Exception:
+            pass
+
 
         # 1. ISO‑8601 with trailing 'Z' (UTC)
         try:
